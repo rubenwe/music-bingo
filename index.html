@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#130d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Music bingo">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Music bingo card</title>
+<meta name="claude:search" content="A digital 5×5 colour bingo scorecard for a music guessing game such as Hitster Bingo. Pick the category colour, type a guess, mark it right or wrong, then place a cross on a matching square. Detects a finished line, with undo, reset and random layouts. Dark disco look with glowing coloured tiles.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Permanent+Marker&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#130d18;--ink:#fbf4f8;--soft:#c9bccb;--line:#4a3b50;--paper:#f7eef1;
+--b:#35a7e8;--y:#f6d41f;--p:#a06bbf;--g:#3da34a;--k:#ec3f78}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:460px;margin:auto;padding:calc(12px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:#33263a;font-weight:600;cursor:pointer;padding:6px 12px;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.b{--c:var(--b)}.y{--c:var(--y)}.p{--c:var(--p)}.g{--c:var(--g)}.k{--c:var(--k)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+header{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+h1{font-size:22px;line-height:1.05;font-weight:800;margin:0;flex:1}
+#side{display:flex;background:#33263a;border-radius:10px}
+#side button{background:none;padding:6px 10px;color:var(--soft)}
+#side [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;background:#000;padding:10px;border-radius:16px;max-width:min(100%,56vh);min-width:min(100%,290px);margin:auto}
+#grid button{aspect-ratio:1;min-height:0;padding:0;border-radius:4px;background:radial-gradient(circle,color-mix(in srgb,var(--c),#fff 38%),var(--c) 68%);opacity:1;transition:filter .2s}
+#grid.pick button:disabled{filter:brightness(.38) saturate(.7)}
+#grid.pick button:enabled{box-shadow:0 0 0 3px #fff;animation:pulse 1s infinite alternate}
+#grid .win{box-shadow:0 0 0 4px #fff}
+#grid svg{display:block;width:100%;height:100%}
+@keyframes pulse{to{filter:brightness(1.18)}}
+</style>
+<header>
+<h1>Music bingo</h1>
+<div id="side" role="group" aria-label="Difficulty"><button data-s="A">Beginner</button><button data-s="B">Expert</button></div>
+<button id="reset">Reset</button>
+</header>
+<div id="grid" role="group" aria-label="Bingo card"></div>
+
+<style>
+#cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:14px 0 10px}
+#cats button{background:var(--c);color:#130d18;padding:4px 2px;font-size:14px;line-height:1.1}
+#cats.on button{opacity:.7}#cats.on [aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #fff}
+#ask{margin:0 0 8px;min-height:45px;display:flex;align-items:center}
+#guess{display:block;width:100%;height:64px;border:3px solid var(--line);border-radius:4px 4px 16px 16px;background:var(--paper);color:#1b1220;font:24px 'Permanent Marker',cursive;text-align:center;padding:0 12px}
+#guess::placeholder{color:#76667a;font:17px Outfit,sans-serif}
+#quick,.row{display:flex;gap:8px;margin-top:10px}
+#quick button,.row button{flex:1}
+.row button{min-height:52px;font-size:18px}
+#lock,#again{background:var(--ink);color:var(--bg)}
+#yes{background:#3da34a;color:#0b1a0d}#no{background:#ec3f78;color:#21030d}
+#win{background:var(--y);color:#130d18;border-radius:12px;padding:14px 16px;margin-top:14px}
+#win b{display:block;font-size:30px;line-height:1.05;font-weight:800}
+footer{display:flex;gap:8px;margin-top:16px}
+footer button{flex:1;padding:6px 4px;background:none;border:1px solid var(--line);font-size:15px}
+dialog{border:0;border-radius:16px;background:#2a1e31;color:var(--ink);padding:20px;width:min(340px,90vw)}
+dialog::backdrop{background:#000b}
+dialog h2{margin:0 0 4px;font-size:22px}dialog p{margin:0 0 14px;color:var(--soft)}
+dialog button{width:100%;margin-top:8px;background:#46364e}
+</style>
+<div id="win" role="status" hidden><b>You have a line!</b>Call it out. If someone else finished too, keep playing: the next right answer wins.
+<div class="row"><button id="again" style="background:#130d18;color:#fff">New game</button><button id="keep" style="background:#fff">Keep playing</button></div></div>
+<section id="play">
+<div id="cats" role="group" aria-label="Category colour"></div>
+<p id="ask" aria-live="polite"></p>
+<form id="form" autocomplete="off">
+<input id="guess" aria-label="Your guess" placeholder="Write your guess" maxlength="60" enterkeyhint="done" autocapitalize="words" spellcheck="false">
+<div id="quick"></div>
+<div class="row" id="r1"><button id="lock">Lock in guess</button></div>
+</form>
+<div class="row" id="r2"><button id="no">✕ Wrong</button><button id="yes">✓ Right</button></div>
+<div class="row" id="r3"><button id="skip"></button></div>
+</section>
+<footer><button id="undo">Undo</button><button id="erase">Lose a cross</button><button id="full" hidden>Full screen</button></footer>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Start a new game?</h2><p>This clears every cross on your card.</p>
+<button id="same">Same colour layout</button><button id="mix">New random layout</button><button id="cancel" style="background:none">Cancel</button></dialog>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const NAMES={b:'Blue',y:'Yellow',p:'Purple',g:'Green',k:'Pink'};
+const ORDER=['g','k','y','p','b'];
+const BONUS=' Exact year? Remove a cross from an opponent.';
+const CATS={
+ A:{g:['Solo or group','Solo artist or group? Duets and features count as a group.',['Solo','Group']],
+    k:['Before 2000?','Was it released before the year 2000?',['Yes','No']],
+    y:['Year ±4','Which year? Up to 4 years off counts.'+BONUS],
+    p:['Decade','Which decade is it from?'],
+    b:['Year ±2','Which year? Up to 2 years off counts.'+BONUS]},
+ B:{g:['Song title','What is the song called?'],
+    k:['Exact year','Which year exactly?'],
+    y:['Artist','Who is the group or singer?'],
+    p:['Decade','Which decade is it from?'],
+    b:['Year ±3','Which year? Up to 3 years off counts.']}};
+// layout of the photographed scorecard
+const CARD='bypgkkybybbpgykgbykpgppkg';
+const LINES=[];
+for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(j=>i*5+j),[0,1,2,3,4].map(j=>j*5+i))}
+LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+
+const fresh=(side,card)=>({side,card,x:[],phase:'guess',cat:null,guess:'',won:false,hist:[]});
+let S=fresh('A',CARD);
+const KEY='music-bingo-v1';
+const valid=d=>d&&CATS[d.side]&&/^[bypgk]{25}$/.test(d.card)&&Array.isArray(d.x)&&Array.isArray(d.hist);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// remember the state before a step, so Undo can return to it
+const step=ch=>{const {hist,...now}=S;S={...S,...ch,hist:[...hist.slice(-39),now]};draw()};
+const lines=x=>LINES.filter(l=>l.every(i=>x.includes(i)));
+const NEXT={phase:'guess',cat:null,guess:''};
+const CROSS='<svg viewBox="0 0 50 50" aria-hidden="true"><path d="M10 12Q26 24 41 40M40 9Q25 25 9 41" fill="none" stroke="#130d18" stroke-width="7" stroke-linecap="round"/></svg>';
+
+function draw(){
+ const {phase,cat,x,card,side}=S,pick=phase==='place'||phase==='erase';
+ const wl=new Set(lines(x).flat());
+ const open=i=>phase==='place'?!x.includes(i)&&(!cat||card[i]===cat):phase==='erase'&&x.includes(i);
+ $('grid').className=pick?'pick':'';
+ $('grid').innerHTML=[...card].map((c,i)=>`<button data-i="${i}" class="${c}${wl.has(i)?' win':''}" ${open(i)?'':'disabled'} aria-label="Row ${(i/5|0)+1}, column ${i%5+1}, ${NAMES[c]}${x.includes(i)?', crossed':''}">${x.includes(i)?CROSS:''}</button>`).join('');
+ document.querySelectorAll('#side button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===side));
+ $('cats').className=cat?'on':'';
+ $('cats').hidden=phase==='erase';
+ $('cats').innerHTML=ORDER.map(c=>`<button class="${c}" data-c="${c}" aria-pressed="${c===cat}" aria-label="${NAMES[c]}: ${CATS[side][c][0]}">${CATS[side][c][0]}</button>`).join('');
+ const C=cat&&CATS[side][cat],none=phase==='place'&&![...card].some((_,i)=>open(i));
+ $('ask').textContent=phase==='erase'?'An opponent hit the exact year. Tap the cross they remove.'
+  :phase==='place'?(none?`No free ${NAMES[cat].toLowerCase()} square left.`:`Correct! Tap a ${cat?NAMES[cat].toLowerCase():'free'} square to place your cross.`)
+  :phase==='check'?'Flip the music card. Were you right?'
+  :C?C[1]:'Tap the colour the disco ball landed on, then write your guess.';
+ const g=$('guess');
+ if(g.value!==S.guess)g.value=S.guess;
+ g.readOnly=phase!=='guess';
+ g.inputMode=C&&/ear/.test(C[0])?'numeric':'text';
+ $('form').hidden=phase==='erase';
+ $('quick').innerHTML=phase==='guess'&&C&&C[2]?C[2].map(t=>`<button type="button">${t}</button>`).join(''):'';
+ $('quick').hidden=!$('quick').innerHTML;
+ $('r1').hidden=phase!=='guess';$('lock').disabled=!S.guess.trim();
+ $('r2').hidden=phase!=='check';
+ $('r3').hidden=!pick;$('skip').textContent=phase==='erase'?'Cancel':'Continue without a cross';
+ $('win').hidden=!S.won;$('play').hidden=S.won;
+ $('undo').disabled=!S.hist.length;
+ $('erase').disabled=!x.length||phase!=='guess'||S.won;
+ save();
+}
+
+$('grid').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ const i=+b.dataset.i;
+ if(S.phase==='erase')return step({x:S.x.filter(n=>n!==i),phase:'guess'});
+ const x=[...S.x,i];step({...NEXT,x,won:lines(x).length>lines(S.x).length});
+};
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cat=S.cat===b.dataset.c?null:b.dataset.c;draw()};
+$('side').onclick=e=>{const b=e.target.closest('button');if(b){S.side=b.dataset.s;draw()}};
+$('guess').oninput=e=>{S.guess=e.target.value;$('lock').disabled=!S.guess.trim();save()};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(b){S.guess=b.textContent;draw()}};
+$('form').onsubmit=e=>{e.preventDefault();if(S.phase==='guess'&&S.guess.trim()){$('guess').blur();step({phase:'check'})}};
+$('yes').onclick=()=>step({phase:'place'});
+$('no').onclick=()=>step(NEXT);
+$('skip').onclick=()=>step(S.phase==='erase'?{phase:'guess'}:NEXT);
+$('erase').onclick=()=>step({phase:'erase'});
+$('undo').onclick=()=>{const hist=[...S.hist],last=hist.pop();if(last){S={...last,hist};draw()}};
+$('keep').onclick=()=>step({won:false});
+$('reset').onclick=$('again').onclick=()=>$('dlg').showModal();
+const root=document.documentElement;
+$('full').hidden=!document.fullscreenEnabled||matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches;
+$('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():root.requestFullscreen({navigationUI:'hide'})).catch(()=>{$('full').textContent='Not available here'})};
+document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen'};
+$('cancel').onclick=()=>$('dlg').close();
+const restart=card=>{$('dlg').close();step({...fresh(S.side,card),hist:S.hist})};
+$('same').onclick=()=>restart(S.card);
+$('mix').onclick=()=>{const a=[...CARD];for(let i=24;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}restart(a.join(''))};
+
+const start=d=>{let o=valid(d)?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}if(valid(o))S=o;draw()};
+draw0();
+function draw0(){const h=window.claude?.hot;h?.snapshot?.(()=>S);h?.ready?h.ready(start):start(h?.data)}
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(console.warn)</script>
+</body>
+</html>
